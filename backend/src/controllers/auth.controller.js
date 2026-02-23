@@ -82,10 +82,10 @@ exports.login = async (req, res) => {
 
         // prepare features for AI service
         const loginFeatures = {
-            isNewDevice: true,   // placeholder (we'll compute later)
-            isNewIP: true,       // placeholder (we'll compute later)
+            isNewDevice: false,   // placeholder (we'll compute later)
+            isNewIP: false,       // placeholder (we'll compute later)
             loginHour: 1,
-            failedAttempts: 6,
+            failedAttempts: 0,
         };
 
         // call AI risk service
