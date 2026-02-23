@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const Tenant = require("../models/Tenant");
 const User = require("../models/User");
 const LoginLog = require("../models/loginLog");
+const axios = require("axios");
 
 // REGISTER CONTROLLER
 exports.register = async (req, res) => {
@@ -79,17 +80,54 @@ exports.login = async (req, res) => {
 
         const userAgent = req.headers["user-agent"];
 
+        // prepare features for AI service
+        const loginFeatures = {
+            isNewDevice: true,   // placeholder (we'll compute later)
+            isNewIP: true,       // placeholder (we'll compute later)
+            loginHour: 1,
+            failedAttempts: 6,
+        };
+
+        // call AI risk service
+        const aiResponse = await axios.post(
+            "http://localhost:6001/risk-score",
+            loginFeatures
+        );
+console.log("AI response:", aiResponse.data);
+        const riskScore = aiResponse.data.riskScore;
+
+        // decide action based on risk score
+        let decision = "ALLOW";
+
+        if (riskScore >= 30 && riskScore <= 70) {
+            decision = "OTP_REQUIRED";
+        } else if (riskScore > 70) {
+            decision = "BLOCK";
+        }
+
         // save login log
         await LoginLog.create({
             tenantId: user.tenantId,
             userId: user._id,
             ipAddress,
             userAgent,
+            riskScore,
+            decision,
         });
+
+        if (decision === "BLOCK") {
+            return res.status(403).json({
+                message: "Login blocked due to high risk",
+                riskScore,
+                decision,
+            });
+        }
 
         return res.status(200).json({
             message: "Login successful",
             token,
+            riskScore,
+            decision,
         });
     } catch (error) {
         console.error(error);
