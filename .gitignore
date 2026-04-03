@@ -1,0 +1,13 @@
+# env files
+.env
+.env.*
+
+# node
+node_modules/
+
+# logs
+logs
+*.log
+
+# OS files
+.DS_Store
